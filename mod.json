@@ -1,0 +1,19 @@
+{
+	"geode": "6.0.0",
+	"gd": {
+		"win": "2.2091",
+		"android": "2.2091",
+		"mac": "2.2091",
+		"ios": "2.2091"
+	},
+	"id": "rgdps.index",
+	"name": "Rgeode Index",
+	"version": "v1.0.0",
+	"developer": "RGDPS Team",
+	"description": "Mod Index For RGDPS",
+	"links": {
+		"homepage": "https://rickgdps.xyz/",
+		"community": "https://discord.gg/GAAqfaU47",
+		"source": "https://github.com/DANZGAME-GD/Rgeode-Index"
+	}
+}

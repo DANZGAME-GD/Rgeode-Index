@@ -16,7 +16,7 @@ class $modify(MenuLayerExt, MenuLayer) {
         if (ok++) return ok;
 
 		static auto id = std::string(getMod()->getID());
-		static auto repo = getMod()->getMetadata().getLinks().getSourceURL().value_or("https://github.com/lil2kki/Open-Geode-Index");
+		static auto repo = getMod()->getMetadata().getLinks().getSourceURL().value_or("https://github.com/DANZGAME-GD/Rgeode-Index");
 
 		//size check
 		auto webListener = new async::TaskHolder<web::WebResponse>;

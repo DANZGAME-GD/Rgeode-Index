@@ -7,7 +7,7 @@ using namespace geode::prelude;
 
 #define SETTING(type, key_name) Mod::get()->getSettingValue<type>(key_name)
 
-static const std::string myAPI = "open-geode.ir";
+static const std::string myAPI = "rgeode-index.ccproject.serv00.net";
 
 // Alt. Index
 static bool altIndexEnabled = true;
@@ -57,13 +57,13 @@ static void applyAltIndex(std::string& url) {
     if (string::contains(url, "/v1/mods/")) repl();
 }
 
-void openLinkInBrowserDT(ZStringView url) {
+/*void openLinkInBrowserDT(ZStringView url) {
     geode::utils::web::openLinkInBrowser(string::replace(
         url.data(),
         "geode-sdk.org/mods/",
         (myAPI + "/ui/mod/").data()
     ).data());
-}
+}*/
 
 $on_mod(Loaded) {
     // load state
@@ -87,14 +87,14 @@ $on_mod(Loaded) {
     ).leak();
 
     // intercept geode mods links
-    Mod::get()->hook(
+    /*Mod::get()->hook(
         reinterpret_cast<void*>(geode::addresser::getNonVirtual(
             geode::modifier::Resolve<ZStringView>::func(&geode::utils::web::openLinkInBrowser)
         )),
         &openLinkInBrowserDT,
         "geode::utils::web::openLinkInBrowser",
         tulip::hook::TulipConvention::Stdcall
-    ).unwrap();
+    ).unwrap(); */
 }
 
 class $modify(AltIndexUnverifiedPopupCatch, FLAlertLayer) {
@@ -129,7 +129,7 @@ class $modify(AltIndexUnverifiedPopupCatch, FLAlertLayer) {
         m_buttonMenu->addChild(altLabel);
 
         // Unverified
-        auto unvToggle = CCMenuItemExt::createTogglerWithStandardSprites(
+        /*auto unvToggle = CCMenuItemExt::createTogglerWithStandardSprites(
             0.6f, [](auto) { unverifiedEnabled = !unverifiedEnabled; }
         );
         unvToggle->toggle(unverifiedEnabled);
@@ -141,7 +141,7 @@ class $modify(AltIndexUnverifiedPopupCatch, FLAlertLayer) {
         unvLabel->setAnchorPoint({ 0.f, 0.5f });
         unvLabel->setPosition(32, 20);
         m_buttonMenu->addChild(unvLabel);
-    }
+    }*/
 
     void show() {
         FLAlertLayer::show();
