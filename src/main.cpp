@@ -129,7 +129,7 @@ class $modify(AltIndexUnverifiedPopupCatch, FLAlertLayer) {
         m_buttonMenu->addChild(altLabel);
 
         // Unverified
-        /*auto unvToggle = CCMenuItemExt::createTogglerWithStandardSprites(
+        auto unvToggle = CCMenuItemExt::createTogglerWithStandardSprites(
             0.6f, [](auto) { unverifiedEnabled = !unverifiedEnabled; }
         );
         unvToggle->toggle(unverifiedEnabled);
@@ -141,7 +141,7 @@ class $modify(AltIndexUnverifiedPopupCatch, FLAlertLayer) {
         unvLabel->setAnchorPoint({ 0.f, 0.5f });
         unvLabel->setPosition(32, 20);
         m_buttonMenu->addChild(unvLabel);
-    }*/
+    }
 
     void show() {
         FLAlertLayer::show();
