@@ -7,7 +7,7 @@ using namespace geode::prelude;
 
 #define SETTING(type, key_name) Mod::get()->getSettingValue<type>(key_name)
 
-static const std::string myAPI = "rgeode-index.ccproject.serv00.net";
+static const std::string myAPI = "indexe.hutchindevrgdps.theworkpc.com";
 
 // Alt. Index
 static bool altIndexEnabled = true;

@@ -2,7 +2,7 @@
 
 **v1.0.0 (Early / Beta)**
 
-### [Publish Your Mods Here](https://rgeode-index.ccproject.serv00.net/)
+### [Publish Your Mods Here](https://indexe.hutchindevrgdps.theworkpc.com/)
 
 Welcome to the RGDPS Geode Index.
 
