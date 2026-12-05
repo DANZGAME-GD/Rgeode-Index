@@ -22,14 +22,3 @@ jobs:
           replace: false
           draft: false
           prerelease: false
-
-  publish:
-    name: Publish mod
-    runs-on: ubuntu-latest
-    needs: ["release"]
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: hiimjasmine00/release-geode-mod/publish@main
-        with:
-          token: ${{ secrets.GITHUB_TOKEN }}
