@@ -51,10 +51,10 @@ static void applyAltIndex(std::string& url) {
         url = "https://" + myAPI + "/v1/mods/updates";
     }
 
-    auto repl = [&] { url = string::replace(url, "api.geode-sdk.org", myAPI); };
-
-    if (altIndexEnabled) repl();
-    if (string::contains(url, "/v1/mods/")) repl();
+    // Always redirect Geode API requests to the custom index
+    if (string::contains(url, "api.geode-sdk.org")) {
+        url = string::replace(url, "api.geode-sdk.org", myAPI);
+    }
 }
 
 /*void openLinkInBrowserDT(ZStringView url) {
