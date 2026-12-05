@@ -120,14 +120,14 @@ class $modify(MenuLayerExt, MenuLayer) {
 
 								auto ok = file::writeBinary(target, data);
 								if (ok.isErr()) {
-									state_win->setString("Failed to save: " + ok.unwrapErr());
+									state_win->setString(fmt::format("Failed to save: {}", ok.unwrapErr()));
 									return;
 								}
 
 								state_win->setString("New version installed. Please restart the game!");
 								state_win->setTime(2.f);
 								state_win->show();
-								game::restart();
+								game::restart(true);
 							}
 						);
 					}
