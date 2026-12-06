@@ -1,4 +1,4 @@
-name: Release Geode Mod
+name: Replace Geode Mod
 
 on:
   workflow_dispatch:
