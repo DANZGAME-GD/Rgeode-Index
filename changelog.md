@@ -1,3 +1,6 @@
+# 1.0.5
+- Fix: stop music when exiting editor (pause menu exit hook)
+
 # 1.0.4
 - Stop music player completely when exiting the editor
 

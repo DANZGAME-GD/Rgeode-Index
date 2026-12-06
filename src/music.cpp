@@ -801,6 +801,7 @@ public:
 };
 
 #include <Geode/modify/LevelEditorLayer.hpp>
+#include <Geode/modify/EditorPauseLayer.hpp>
 
 class $modify(RGDEditorUI, EditorUI) {
     struct Fields {
@@ -850,6 +851,13 @@ class $modify(RGDEditorLayer, LevelEditorLayer) {
     void onExit() {
         MusicManager::get().stopPlayback();
         LevelEditorLayer::onExit();
+    }
+};
+
+class $modify(RGEditorPause, EditorPauseLayer) {
+    void onExitEditor(CCObject* sender) {
+        MusicManager::get().stopPlayback();
+        EditorPauseLayer::onExitEditor(sender);
     }
 };
 
