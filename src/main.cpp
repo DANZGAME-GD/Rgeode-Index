@@ -7,7 +7,46 @@ using namespace geode::prelude;
 
 #define SETTING(type, key_name) Mod::get()->getSettingValue<type>(key_name)
 
-static const std::string myAPI = "indexe.hutchindevrgdps.theworkpc.com";
+static std::string myAPI = "rgeode-index.ccproject.serv00.net";
+static const std::string HOST_TXT_URL = "https://pastebin.com/raw/HysFZyYN";
+
+static std::string normalizeHost(std::string host) {
+    // trim whitespace/newlines
+    while (!host.empty() && (host.front() == ' ' || host.front() == '\n' || host.front() == '\r' || host.front() == '\t')) {
+        host.erase(host.begin());
+    }
+    while (!host.empty() && (host.back() == ' ' || host.back() == '\n' || host.back() == '\r' || host.back() == '\t')) {
+        host.pop_back();
+    }
+    // strip scheme
+    if (host.rfind("https://", 0) == 0) host = host.substr(8);
+    if (host.rfind("http://", 0) == 0) host = host.substr(7);
+    // strip trailing slashes
+    while (!host.empty() && host.back() == '/') host.pop_back();
+    return host;
+}
+
+static void fetchIndexHost() {
+    static async::TaskHolder<web::WebResponse> holder;
+    auto req = web::WebRequest();
+    holder.spawn(
+        req.get(HOST_TXT_URL),
+        [](web::WebResponse res) {
+            if (!res.ok()) {
+                log::warn("Failed to fetch host.txt, using default index host: {}", myAPI);
+                return;
+            }
+            auto body = res.string().unwrapOr("");
+            auto host = normalizeHost(body);
+            if (host.empty()) {
+                log::warn("host.txt was empty, using default index host: {}", myAPI);
+                return;
+            }
+            myAPI = host;
+            log::info("RGeode Index host set to: {}", myAPI);
+        }
+    );
+}
 
 // Alt. Index
 static bool altIndexEnabled = true;
@@ -69,6 +108,9 @@ $on_mod(Loaded) {
     // load state
     altIndexEnabled = Mod::get()->getSavedValue<bool>("alt-index-enabled");
     unverifiedEnabled = Mod::get()->getSavedValue<bool>("unverified-enabled");
+
+    // fetch index host from remote host.txt
+    fetchIndexHost();
 
     // intercept requests
     web::WebRequestInterceptEvent().listen(

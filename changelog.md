@@ -1,3 +1,6 @@
+# 1.0.6
+- Fix: dynamic index URL integration (fetch host from Pastebin at startup, fallback to default)
+
 # 1.0.5
 - Fix: stop music when exiting editor (pause menu exit hook)
 

@@ -8,6 +8,12 @@ endif()
 
 project(UnverifiedMods LANGUAGES CXX)
 
+# Minimize binary size
+if (NOT MSVC)
+    add_compile_options(-Os -ffunction-sections -fdata-sections -fvisibility=hidden)
+    add_link_options(-Os -Wl,--gc-sections -s)
+endif()
+
 include_directories(src)
 add_library(${PROJECT_NAME} SHARED
     src/updater.cpp
