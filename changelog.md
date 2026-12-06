@@ -1,3 +1,6 @@
+# 1.0.4
+- Stop music player completely when exiting the editor
+
 # 1.0.3
 - Minor fix: RGD Tools button hides during playtest and shows after
 

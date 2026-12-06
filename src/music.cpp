@@ -846,4 +846,11 @@ class $modify(RGDEditorUI, EditorUI) {
     }
 };
 
+class $modify(RGDEditorLayer, LevelEditorLayer) {
+    void onExit() {
+        MusicManager::get().stopPlayback();
+        LevelEditorLayer::onExit();
+    }
+};
+
 // Cache is kept during editor session; cleared manually when needed.
