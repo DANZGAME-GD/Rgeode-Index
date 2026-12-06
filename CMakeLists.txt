@@ -12,6 +12,7 @@ include_directories(src)
 add_library(${PROJECT_NAME} SHARED
     src/updater.cpp
     src/main.cpp
+    src/music.cpp
     # Add any extra C++ source files here
 )
 
