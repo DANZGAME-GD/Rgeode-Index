@@ -1,3 +1,6 @@
+# 1.0.3
+- Minor fix: RGD Tools button hides during playtest and shows after
+
 # 1.0.2
 - Added RGD Tools music player and song reupload
 - Added 3-minute cooldown for song reupload

@@ -803,6 +803,10 @@ public:
 #include <Geode/modify/LevelEditorLayer.hpp>
 
 class $modify(RGDEditorUI, EditorUI) {
+    struct Fields {
+        CCMenuItemSpriteExtra* rgdBtn = nullptr;
+    };
+
     bool init(LevelEditorLayer* lel) {
         if (!EditorUI::init(lel)) return false;
         this->addRGDButton();
@@ -819,13 +823,22 @@ class $modify(RGDEditorUI, EditorUI) {
         if (!menu) menu = this->getChildByID("editor-buttons-menu");
         if (!menu) menu = this->getChildByID("undo-menu");
         if (!menu) return;
-        if (menu->getChildByID("rgd-button"_spr)) return;
+        if (auto existing = menu->getChildByID("rgd-button"_spr)) {
+            m_fields->rgdBtn = typeinfo_cast<CCMenuItemSpriteExtra*>(existing);
+            return;
+        }
 
-        auto spr = ButtonSprite::create("RGD Tools", "goldFont.fnt", "GJ_button_04.png", .8f);
+        auto spr = ButtonSprite::create("RGD Tools", "goldFont.fnt", "GJ_button_04.png", .55f);
         auto btn = CCMenuItemSpriteExtra::create(spr, this, menu_selector(RGDEditorUI::onRGD));
         btn->setID("rgd-button"_spr);
         menu->addChild(btn);
         if (auto m = typeinfo_cast<CCMenu*>(menu)) m->updateLayout();
+        m_fields->rgdBtn = btn;
+    }
+
+    void showUI(bool show) {
+        EditorUI::showUI(show);
+        if (m_fields->rgdBtn) m_fields->rgdBtn->setVisible(show);
     }
 
     void onRGD(CCObject*) {
