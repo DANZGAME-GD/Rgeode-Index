@@ -7,8 +7,11 @@ using namespace geode::prelude;
 
 #define SETTING(type, key_name) Mod::get()->getSettingValue<type>(key_name)
 
-static std::string myAPI = "rgeode-index.ccproject.serv00.net";
-static const std::string HOST_TXT_URL = "https://pastebin.com/raw/HysFZyYN";
+static const std::string PASTEBIN_URL = "https://pastebin.com/raw/HysFZyYN";
+static const std::string OFFICIAL_GEODE_API = "api.geode-sdk.org";
+
+static std::string myAPI = "";
+static bool useOfficialFallback = false;
 
 static std::string normalizeHost(std::string host) {
     // trim whitespace/newlines
@@ -26,24 +29,50 @@ static std::string normalizeHost(std::string host) {
     return host;
 }
 
-static void fetchIndexHost() {
+static void fallbackToOfficialApi(std::string_view reason) {
+    myAPI.clear();
+    useOfficialFallback = true;
+    log::warn("{}. Falling back to official Geode SDK API ({}).", reason, OFFICIAL_GEODE_API);
+}
+
+static void checkPastebinHostHealth(const std::string& host) {
+    static async::TaskHolder<web::WebResponse> healthHolder;
+    auto req = web::WebRequest();
+    std::string healthUrl = fmt::format("https://{}/v1/mods?limit=1", host);
+
+    healthHolder.spawn(
+        req.get(healthUrl),
+        [host](web::WebResponse res) {
+            if (!res.ok()) {
+                fallbackToOfficialApi(fmt::format("Pastebin host '{}' is down (HTTP {})", host, res.code()));
+                return;
+            }
+            myAPI = host;
+            useOfficialFallback = false;
+            log::info("Pastebin host '{}' is online and active.", myAPI);
+        }
+    );
+}
+
+static void fetchHostFromPastebin() {
     static async::TaskHolder<web::WebResponse> holder;
     auto req = web::WebRequest();
+    useOfficialFallback = false;
+
     holder.spawn(
-        req.get(HOST_TXT_URL),
+        req.get(PASTEBIN_URL),
         [](web::WebResponse res) {
             if (!res.ok()) {
-                log::warn("Failed to fetch host.txt, using default index host: {}", myAPI);
+                fallbackToOfficialApi(fmt::format("Failed to fetch Pastebin (HTTP {})", res.code()));
                 return;
             }
             auto body = res.string().unwrapOr("");
             auto host = normalizeHost(body);
             if (host.empty()) {
-                log::warn("host.txt was empty, using default index host: {}", myAPI);
+                fallbackToOfficialApi("Pastebin response was empty");
                 return;
             }
-            myAPI = host;
-            log::info("RGeode Index host set to: {}", myAPI);
+            checkPastebinHostHealth(host);
         }
     );
 }
@@ -64,8 +93,14 @@ $on_mod(DataSaved) {
     Mod::get()->setSavedValue<bool>("unverified-enabled", unverifiedEnabled);
 }
 
+static bool shouldUseCustomIndex() {
+    return !useOfficialFallback && !myAPI.empty() && myAPI != OFFICIAL_GEODE_API;
+}
+
 static void applyUnverified(web::WebRequest& req, std::string& url) {
-    if (unverifiedEnabled and string::contains(url, "api.geode-sdk.org/v1/mods")) {
+    if (!shouldUseCustomIndex()) return;
+
+    if (unverifiedEnabled && string::contains(url, "api.geode-sdk.org/v1/mods")) {
         if (url == "https://api.geode-sdk.org/v1/mods") {
             req.param("status", "pending");
         }
@@ -86,11 +121,13 @@ static void applyUnverified(web::WebRequest& req, std::string& url) {
 }
 
 static void applyAltIndex(std::string& url) {
+    if (!altIndexEnabled || !shouldUseCustomIndex()) return;
+
     if (string::contains(url, myAPI + "/mod.updates.php")) {
         url = "https://" + myAPI + "/v1/mods/updates";
     }
 
-    // Always redirect Geode API requests to the custom index
+    // Redirect Geode API requests to the URL retrieved from Pastebin
     if (string::contains(url, "api.geode-sdk.org")) {
         url = string::replace(url, "api.geode-sdk.org", myAPI);
     }
@@ -109,8 +146,8 @@ $on_mod(Loaded) {
     altIndexEnabled = Mod::get()->getSavedValue<bool>("alt-index-enabled");
     unverifiedEnabled = Mod::get()->getSavedValue<bool>("unverified-enabled");
 
-    // fetch index host from remote host.txt
-    fetchIndexHost();
+    // first request fetches the URL from Pastebin
+    fetchHostFromPastebin();
 
     // intercept requests
     web::WebRequestInterceptEvent().listen(
