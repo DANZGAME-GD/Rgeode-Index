@@ -7,72 +7,36 @@ using namespace geode::prelude;
 
 #define SETTING(type, key_name) Mod::get()->getSettingValue<type>(key_name)
 
-static const std::string PASTEBIN_URL = "https://pastebin.com/raw/HysFZyYN";
+static const std::string PRIMARY_INDEX_HOST = "proxily-rgeode.wasmer.app";
 static const std::string OFFICIAL_GEODE_API = "api.geode-sdk.org";
 
-static std::string myAPI = "";
+static std::string myAPI = PRIMARY_INDEX_HOST;
 static bool useOfficialFallback = false;
 
-static std::string normalizeHost(std::string host) {
-    // trim whitespace/newlines
-    while (!host.empty() && (host.front() == ' ' || host.front() == '\n' || host.front() == '\r' || host.front() == '\t')) {
-        host.erase(host.begin());
-    }
-    while (!host.empty() && (host.back() == ' ' || host.back() == '\n' || host.back() == '\r' || host.back() == '\t')) {
-        host.pop_back();
-    }
-    // strip scheme
-    if (host.rfind("https://", 0) == 0) host = host.substr(8);
-    if (host.rfind("http://", 0) == 0) host = host.substr(7);
-    // strip trailing slashes
-    while (!host.empty() && host.back() == '/') host.pop_back();
-    return host;
-}
-
 static void fallbackToOfficialApi(std::string_view reason) {
-    myAPI.clear();
+    myAPI = OFFICIAL_GEODE_API;
     useOfficialFallback = true;
     log::warn("{}. Falling back to official Geode SDK API ({}).", reason, OFFICIAL_GEODE_API);
 }
 
-static void checkPastebinHostHealth(const std::string& host) {
+static void checkPrimaryIndexHealth() {
     static async::TaskHolder<web::WebResponse> healthHolder;
     auto req = web::WebRequest();
-    std::string healthUrl = fmt::format("https://{}/v1/mods?limit=1", host);
+    std::string healthUrl = fmt::format("https://{}/v1/mods?limit=1", PRIMARY_INDEX_HOST);
+
+    useOfficialFallback = false;
+    myAPI = PRIMARY_INDEX_HOST;
 
     healthHolder.spawn(
         req.get(healthUrl),
-        [host](web::WebResponse res) {
-            if (!res.ok()) {
-                fallbackToOfficialApi(fmt::format("Pastebin host '{}' is down (HTTP {})", host, res.code()));
-                return;
-            }
-            myAPI = host;
-            useOfficialFallback = false;
-            log::info("Pastebin host '{}' is online and active.", myAPI);
-        }
-    );
-}
-
-static void fetchHostFromPastebin() {
-    static async::TaskHolder<web::WebResponse> holder;
-    auto req = web::WebRequest();
-    useOfficialFallback = false;
-
-    holder.spawn(
-        req.get(PASTEBIN_URL),
         [](web::WebResponse res) {
             if (!res.ok()) {
-                fallbackToOfficialApi(fmt::format("Failed to fetch Pastebin (HTTP {})", res.code()));
+                fallbackToOfficialApi(fmt::format("Primary index '{}' is down (HTTP {})", PRIMARY_INDEX_HOST, res.code()));
                 return;
             }
-            auto body = res.string().unwrapOr("");
-            auto host = normalizeHost(body);
-            if (host.empty()) {
-                fallbackToOfficialApi("Pastebin response was empty");
-                return;
-            }
-            checkPastebinHostHealth(host);
+            myAPI = PRIMARY_INDEX_HOST;
+            useOfficialFallback = false;
+            log::info("Primary index '{}' is online and active.", myAPI);
         }
     );
 }
@@ -127,7 +91,7 @@ static void applyAltIndex(std::string& url) {
         url = "https://" + myAPI + "/v1/mods/updates";
     }
 
-    // Redirect Geode API requests to the URL retrieved from Pastebin
+    // Redirect Geode API requests to the primary index
     if (string::contains(url, "api.geode-sdk.org")) {
         url = string::replace(url, "api.geode-sdk.org", myAPI);
     }
@@ -146,8 +110,8 @@ $on_mod(Loaded) {
     altIndexEnabled = Mod::get()->getSavedValue<bool>("alt-index-enabled");
     unverifiedEnabled = Mod::get()->getSavedValue<bool>("unverified-enabled");
 
-    // first request fetches the URL from Pastebin
-    fetchHostFromPastebin();
+    // first request checks if the primary index is up
+    checkPrimaryIndexHealth();
 
     // intercept requests
     web::WebRequestInterceptEvent().listen(
