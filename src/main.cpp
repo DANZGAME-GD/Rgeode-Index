@@ -7,36 +7,43 @@ using namespace geode::prelude;
 
 #define SETTING(type, key_name) Mod::get()->getSettingValue<type>(key_name)
 
-static const std::string PRIMARY_INDEX_HOST = "proxily-rgeode.wasmer.app";
-static const std::string OFFICIAL_GEODE_API = "api.geode-sdk.org";
+static std::string myAPI = "proxily-rgeode.wasmer.app";
+static const std::string HOST_TXT_URL = "https://pastebin.com/raw/HysFZyYN";
 
-static std::string myAPI = PRIMARY_INDEX_HOST;
-static bool useOfficialFallback = false;
-
-static void fallbackToOfficialApi(std::string_view reason) {
-    myAPI = OFFICIAL_GEODE_API;
-    useOfficialFallback = true;
-    log::warn("{}. Falling back to official Geode SDK API ({}).", reason, OFFICIAL_GEODE_API);
+static std::string normalizeHost(std::string host) {
+    // trim whitespace/newlines
+    while (!host.empty() && (host.front() == ' ' || host.front() == '\n' || host.front() == '\r' || host.front() == '\t')) {
+        host.erase(host.begin());
+    }
+    while (!host.empty() && (host.back() == ' ' || host.back() == '\n' || host.back() == '\r' || host.back() == '\t')) {
+        host.pop_back();
+    }
+    // strip scheme
+    if (host.rfind("https://", 0) == 0) host = host.substr(8);
+    if (host.rfind("http://", 0) == 0) host = host.substr(7);
+    // strip trailing slashes
+    while (!host.empty() && host.back() == '/') host.pop_back();
+    return host;
 }
 
-static void checkPrimaryIndexHealth() {
-    static async::TaskHolder<web::WebResponse> healthHolder;
+static void fetchIndexHost() {
+    static async::TaskHolder<web::WebResponse> holder;
     auto req = web::WebRequest();
-    std::string healthUrl = fmt::format("https://{}/v1/mods?limit=1", PRIMARY_INDEX_HOST);
-
-    useOfficialFallback = false;
-    myAPI = PRIMARY_INDEX_HOST;
-
-    healthHolder.spawn(
-        req.get(healthUrl),
+    holder.spawn(
+        req.get(HOST_TXT_URL),
         [](web::WebResponse res) {
             if (!res.ok()) {
-                fallbackToOfficialApi(fmt::format("Primary index '{}' is down (HTTP {})", PRIMARY_INDEX_HOST, res.code()));
+                log::warn("Failed to fetch host.txt, using default index host: {}", myAPI);
                 return;
             }
-            myAPI = PRIMARY_INDEX_HOST;
-            useOfficialFallback = false;
-            log::info("Primary index '{}' is online and active.", myAPI);
+            auto body = res.string().unwrapOr("");
+            auto host = normalizeHost(body);
+            if (host.empty()) {
+                log::warn("host.txt was empty, using default index host: {}", myAPI);
+                return;
+            }
+            myAPI = host;
+            log::info("RGeode Index host set to: {}", myAPI);
         }
     );
 }
@@ -57,14 +64,8 @@ $on_mod(DataSaved) {
     Mod::get()->setSavedValue<bool>("unverified-enabled", unverifiedEnabled);
 }
 
-static bool shouldUseCustomIndex() {
-    return !useOfficialFallback && !myAPI.empty() && myAPI != OFFICIAL_GEODE_API;
-}
-
 static void applyUnverified(web::WebRequest& req, std::string& url) {
-    if (!shouldUseCustomIndex()) return;
-
-    if (unverifiedEnabled && string::contains(url, "api.geode-sdk.org/v1/mods")) {
+    if (unverifiedEnabled and string::contains(url, "api.geode-sdk.org/v1/mods")) {
         if (url == "https://api.geode-sdk.org/v1/mods") {
             req.param("status", "pending");
         }
@@ -85,13 +86,11 @@ static void applyUnverified(web::WebRequest& req, std::string& url) {
 }
 
 static void applyAltIndex(std::string& url) {
-    if (!altIndexEnabled || !shouldUseCustomIndex()) return;
-
     if (string::contains(url, myAPI + "/mod.updates.php")) {
         url = "https://" + myAPI + "/v1/mods/updates";
     }
 
-    // Redirect Geode API requests to the primary index
+    // Always redirect Geode API requests to the custom index
     if (string::contains(url, "api.geode-sdk.org")) {
         url = string::replace(url, "api.geode-sdk.org", myAPI);
     }
@@ -110,8 +109,8 @@ $on_mod(Loaded) {
     altIndexEnabled = Mod::get()->getSavedValue<bool>("alt-index-enabled");
     unverifiedEnabled = Mod::get()->getSavedValue<bool>("unverified-enabled");
 
-    // first request checks if the primary index is up
-    checkPrimaryIndexHealth();
+    // fetch index host from remote host.txt
+    fetchIndexHost();
 
     // intercept requests
     web::WebRequestInterceptEvent().listen(
